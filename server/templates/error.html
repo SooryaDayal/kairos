@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · KAIROS{% endblock %}
+{% block main %}
+<div class="shell challenge-shell">
+  <section class="panel challenge-panel error-panel" aria-labelledby="error-title">
+    <h1 id="error-title">{{ title }}</h1>
+    <p class="lede">{{ message }}</p>
+    <a class="button button-primary" href="{{ url_for('portal.index') }}">Return to KAIROS</a>
+  </section>
+</div>
+{% endblock %}

@@ -100,7 +100,9 @@ def register_user(
 def authenticate_user(
     username,
     password,
-    db_path=DATABASE_PATH
+    db_path=DATABASE_PATH,
+    *,
+    connection=None
 ):
     """Verify the first authentication factor."""
 
@@ -109,7 +111,7 @@ def authenticate_user(
 
     username = username.lower()
 
-    with get_connection(db_path) as connection:
+    with get_connection(db_path, connection=connection) as connection:
 
         user = connection.execute(
             """

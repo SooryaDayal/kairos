@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Security dashboard · KAIROS{% endblock %}
+{% set labels = {
+  'USER_REGISTRATION': 'Account created',
+  'PASSWORD_AUTHENTICATION': 'Password check',
+  'TOTP_ENROLLMENT': 'Authenticator enrollment',
+  'TOTP_AUTHENTICATION': 'Authenticator code check',
+  'SIGN_IN': 'Sign-in completed',
+  'SIGN_OUT': 'Signed out',
+  'PASSWORD_LOCKOUT': 'Password lockout',
+  'OTP_LOCKOUT': 'Authenticator lockout',
+  'OTP_RATE_LIMIT': 'Authenticator rate limit'
+} %}
+{% macro activity_table(rows, caption) %}
+  {% if rows %}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ caption }}">
+      <table>
+        <caption class="sr-only">{{ caption }}</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">Result</th><th scope="col">Time (UTC)</th></tr></thead>
+        <tbody>
+          {% for item in rows %}
+          <tr>
+            <td>{{ labels.get(item.event, item.event.replace('_', ' ').title()) }}</td>
+            <td><span class="result result-{{ item.status|lower }}">{{ item.status|capitalize }}</span></td>
+            <td><time datetime="{{ item.timestamp.replace(' ', 'T') }}Z">{{ item.timestamp }}</time></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No activity recorded yet.</p>
+  {% endif %}
+{% endmacro %}
+{% block main %}
+<div class="shell dashboard">
+  <div class="dashboard-heading">
+    <div>
+      <h1>Security dashboard</h1>
+      <p class="lede">Signed in as <strong>{{ g.identity.username }}</strong></p>
+    </div>
+    <p class="state"><span aria-hidden="true"></span> Two-factor authentication active</p>
+  </div>
+  <section class="panel activity" aria-labelledby="history-title">
+    <h2 id="history-title">Authentication history</h2>
+    {{ activity_table(history, 'Recent authentication attempts and sign-ins') }}
+  </section>
+  <section class="panel activity" aria-labelledby="audit-title">
+    <h2 id="audit-title">Security audit events</h2>
+    {{ activity_table(events, 'Recent account security events') }}
+  </section>
+</div>
+{% endblock %}
