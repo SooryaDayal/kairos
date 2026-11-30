@@ -78,6 +78,22 @@ def initialize_database(db_path=DATABASE_PATH):
         """)
 
 
+        # Migration: track the last accepted TOTP counter.
+        columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(users)"
+            ).fetchall()
+        }
+
+        if "last_totp_counter" not in columns:
+            connection.execute(
+                "ALTER TABLE users "
+                "ADD COLUMN last_totp_counter "
+                "INTEGER NOT NULL DEFAULT -1"
+            )
+
+
 if __name__ == "__main__":
     initialize_database()
 
