@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# KAIROS local data and secrets
+data/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
