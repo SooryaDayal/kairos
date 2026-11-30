@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}KAIROS{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  <script src="{{ url_for('static', filename='js/portal.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="{{ url_for('portal.index') }}">
+        <span class="mark" aria-hidden="true"></span> KAIROS
+      </a>
+      {% if g.identity %}
+        <form method="post" action="{{ url_for('portal.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">
+            {{ 'Sign out' if g.identity.stage == 'verified' else 'Cancel sign-in' }}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+</body>
+</html>

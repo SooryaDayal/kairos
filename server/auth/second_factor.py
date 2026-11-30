@@ -23,13 +23,15 @@ from server.security.encryption import (
 def authenticate_second_factor(
     user_id,
     submitted_otp,
-    db_path=DATABASE_PATH
+    db_path=DATABASE_PATH,
+    *,
+    connection=None
 ):
 
     timestamp = time.time()
     counter = get_time_counter(timestamp)
 
-    with get_connection(db_path) as connection:
+    with get_connection(db_path, connection=connection) as connection:
 
         user = connection.execute(
             """

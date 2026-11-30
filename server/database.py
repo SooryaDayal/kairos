@@ -12,8 +12,12 @@ from server.config import DATABASE_PATH
 
 
 @contextmanager
-def get_connection(db_path=DATABASE_PATH):
+def get_connection(db_path=DATABASE_PATH, *, connection=None):
     """Open and safely close a database connection."""
+
+    if connection is not None:
+        yield connection
+        return
 
     db_path = Path(db_path)
 
@@ -48,6 +52,8 @@ def initialize_database(db_path=DATABASE_PATH):
 
         connection.executescript("""
 
+            BEGIN IMMEDIATE;
+
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE,
@@ -74,6 +80,27 @@ def initialize_database(db_path=DATABASE_PATH):
 
             CREATE INDEX IF NOT EXISTS idx_audit_user
                 ON audit_logs(user_id);
+
+            CREATE TABLE IF NOT EXISTS web_sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                stage TEXT NOT NULL CHECK (stage IN ('pending', 'verified')),
+                expires_at INTEGER NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_session_expiry
+                ON web_sessions(expires_at);
+
+            CREATE TABLE IF NOT EXISTS auth_limits (
+                scope TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                attempts INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                PRIMARY KEY (scope, subject)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_limit_expiry
+                ON auth_limits(expires_at);
 
         """)
 

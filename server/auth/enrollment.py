@@ -13,6 +13,8 @@ from server.config import DATABASE_PATH
 from server.database import get_connection
 
 from server.auth.totp import (
+    OTP_DIGITS,
+    TIME_STEP,
     generate_secret,
     get_time_counter,
     verify_totp
@@ -37,8 +39,8 @@ def build_provisioning_uri(username, secret):
         "secret": secret.rstrip("="),
         "issuer": issuer,
         "algorithm": "SHA256",
-        "digits": 6,
-        "period": 60
+        "digits": OTP_DIGITS,
+        "period": TIME_STEP
     })
 
     return f"otpauth://totp/{label}?{parameters}"
@@ -54,16 +56,15 @@ def generate_qr_code(uri):
     return buffer.getvalue()
 
 
-def begin_enrollment(user_id, db_path=DATABASE_PATH):
+def begin_enrollment(user_id, db_path=DATABASE_PATH, *, connection=None):
+    """Create or resume enrollment without rotating a pending secret."""
 
-    secret = generate_secret()
-    encrypted = encrypt_secret(secret)
-
-    with get_connection(db_path) as connection:
-
+    with get_connection(db_path, connection=connection) as connection:
+        if not connection.in_transaction:
+            connection.execute("BEGIN IMMEDIATE")
         user = connection.execute(
             """
-            SELECT username, totp_enabled
+            SELECT username, totp_enabled, totp_secret
             FROM users
             WHERE id = ?
             """,
@@ -78,20 +79,17 @@ def begin_enrollment(user_id, db_path=DATABASE_PATH):
                 "Authenticator already enrolled."
             )
 
-        cursor = connection.execute(
-            """
-            UPDATE users
-            SET totp_secret = ?,
-                last_totp_counter = -1
-            WHERE id = ?
-                AND totp_enabled = 0
-            """,
-            (encrypted, user_id)
-        )
-
-        if cursor.rowcount != 1:
-            raise ValueError(
-                "Enrollment unavailable."
+        if user["totp_secret"]:
+            secret = decrypt_secret(user["totp_secret"])
+        else:
+            secret = generate_secret()
+            connection.execute(
+                """
+                UPDATE users
+                SET totp_secret = ?, last_totp_counter = -1
+                WHERE id = ?
+                """,
+                (encrypt_secret(secret), user_id)
             )
 
         uri = build_provisioning_uri(
@@ -109,13 +107,15 @@ def begin_enrollment(user_id, db_path=DATABASE_PATH):
 def confirm_enrollment(
     user_id,
     otp,
-    db_path=DATABASE_PATH
+    db_path=DATABASE_PATH,
+    *,
+    connection=None
 ):
 
     timestamp = time.time()
     counter = get_time_counter(timestamp)
 
-    with get_connection(db_path) as connection:
+    with get_connection(db_path, connection=connection) as connection:
 
         user = connection.execute(
             """

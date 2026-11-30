@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Set up authenticator' if setup else 'Verify your code' }} · KAIROS{% endblock %}
+{% block main %}
+<div class="shell challenge-shell">
+  <section class="panel challenge-panel{% if setup %} enrollment-panel{% endif %}" aria-labelledby="challenge-title">
+    <h1 id="challenge-title">{{ 'Set up your authenticator' if setup else 'Verify your code' }}</h1>
+    {% if setup %}
+      <p class="lede">Scan this QR code with a compatible authenticator, or copy the setup details
+        into KAIROS Desktop. Then enter the current code to finish setup.</p>
+      <div class="setup-grid">
+        <div class="qr">
+          <img src="data:image/png;base64,{{ setup.qr }}" alt="Authenticator setup QR code" width="204" height="204">
+        </div>
+        <details class="setup-details">
+          <summary>Manual setup and desktop import</summary>
+          <p>Use SHA-256, six digits and a 60-second period. Keep these setup details private.</p>
+          <label for="setup-secret">Setup secret</label>
+          <div class="copy-field">
+            <input id="setup-secret" value="{{ setup.secret }}" readonly spellcheck="false">
+            <button class="button button-quiet" type="button" data-copy="setup-secret" hidden>Copy</button>
+          </div>
+          <label for="setup-uri">Provisioning URI</label>
+          <div class="copy-field">
+            <input id="setup-uri" value="{{ setup.uri }}" readonly spellcheck="false">
+            <button class="button button-quiet" type="button" data-copy="setup-uri" hidden>Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+      </div>
+    {% else %}
+      <p class="lede">Enter the current six-digit code for <strong>{{ g.identity.username }}</strong> from your authenticator.</p>
+    {% endif %}
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="fields" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="otp">Authenticator code</label>
+        <input class="otp" id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric"
+          minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+      </div>
+      <button class="button button-primary" type="submit">{{ 'Activate and sign in' if setup else 'Verify and sign in' }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
